@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Akshay — Portfolio</title>
+  <meta name="description" content="Portfolio of Akshay — engineer building fast, considered interfaces." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme-init.js"></script>
+</head>
+<body>
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="home" aria-label="Intro">
+    <div class="frame">
+      <canvas class="stars" aria-hidden="true"></canvas>
+
+      <!-- Stage: everything here moves with the camera (follows the cursor) -->
+      <div class="stage">
+      <!-- Monogram: "a" uses the custom block shape; any other text falls back to the font -->
+      <canvas class="glyph" data-glyph="a" role="img" aria-label="Particle monogram"></canvas>
+
+      <!-- Top-left: identity -->
+      <div class="hud hud--tl" style="--d:0">
+        <a class="hud__title link-arrow" href="#work">Akshay <span aria-hidden="true">→</span></a>
+        <p>Software engineer</p>
+        <p class="hud__links">
+          <a href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+        </p>
+      </div>
+
+      <!-- Top-right: status -->
+      <div class="hud hud--tr" style="--d:1">
+        <p class="hud__title">Your City, Country</p>
+        <p>Currently building things at Company</p>
+        <p>ex-Company, Company</p>
+      </div>
+
+      <!-- Bottom-center: scroll cue -->
+      <a class="scroll-cue" href="#work" aria-label="Scroll to work" style="--d:4">
+        <svg viewBox="0 0 24 64" aria-hidden="true">
+          <path d="M12 2 V58" />
+          <path d="M4 50 L12 60 L20 50" />
+        </svg>
+      </a>
+
+      <!-- Bottom-right: positioning -->
+      <p class="hud hud--br" style="--d:3">
+        Interfaces built with intent, shaped<br />to the pixel, engineered to last.
+      </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PERSISTENT CHROME (also moves with the camera) ============ -->
+  <div class="chrome">
+  <nav class="nav" aria-label="Primary" style="--d:2">
+    <a href="#home" class="nav__item is-active" data-section="home">Home</a>
+    <a href="#work" class="nav__item" data-section="work">Work</a>
+    <a href="#lab" class="nav__item nav__item--accent" data-section="lab">
+      <span class="spark" aria-hidden="true"></span>Lab
+    </a>
+  </nav>
+
+  <button class="mode" type="button" aria-pressed="true" aria-label="Toggle dark mode" style="--d:3">
+    <span class="mode__track"><span class="mode__thumb"></span></span>
+    <span>Mode</span>
+  </button>
+  </div>
+
+  <!-- ============ WORK ============ -->
+  <main>
+    <section class="section" id="work" aria-labelledby="work-title">
+      <header class="section__head">
+        <h2 id="work-title">Selected work</h2>
+        <p>2022 — Now</p>
+      </header>
+      <ul class="projects">
+        <li><a href="#" class="project">
+          <span class="project__num">01</span>
+          <span class="project__name">Project One</span>
+          <span class="project__desc">Short one-line description of what you built and why it mattered.</span>
+          <span class="project__year">2026</span>
+        </a></li>
+        <li><a href="#" class="project">
+          <span class="project__num">02</span>
+          <span class="project__name">Project Two</span>
+          <span class="project__desc">A design system, tool, or product — focus on the outcome.</span>
+          <span class="project__year">2025</span>
+        </a></li>
+        <li><a href="#" class="project">
+          <span class="project__num">03</span>
+          <span class="project__name">Project Three</span>
+          <span class="project__desc">Automation, performance work, or an experiment worth showing.</span>
+          <span class="project__year">2024</span>
+        </a></li>
+        <li><a href="#" class="project">
+          <span class="project__num">04</span>
+          <span class="project__name">Project Four</span>
+          <span class="project__desc">Something shipped end to end, with a link to the case study.</span>
+          <span class="project__year">2023</span>
+        </a></li>
+      </ul>
+    </section>
+
+    <section class="section" id="lab" aria-labelledby="lab-title">
+      <header class="section__head">
+        <h2 id="lab-title">Lab</h2>
+        <p>Experiments &amp; side quests</p>
+      </header>
+      <p class="lab__copy">A place for prototypes, motion studies and small tools. Replace this with your playground items.</p>
+    </section>
+
+    <footer class="footer">
+      <span>© <span id="year"></span> Akshay</span>
+      <a href="mailto:hello@example.com">hello@example.com</a>
+    </footer>
+  </main>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>

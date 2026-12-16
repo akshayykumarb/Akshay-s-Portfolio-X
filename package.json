@@ -1,0 +1,13 @@
+{
+  "name": "portfolio-x",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Particle-monogram portfolio landing page",
+  "scripts": {
+    "dev": "serve -l 5173 --no-clipboard src",
+    "start": "npm run dev"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}
