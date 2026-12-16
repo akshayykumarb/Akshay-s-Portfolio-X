@@ -139,8 +139,8 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
 .hud--tr { top: var(--edge); right: var(--edge); text-align: right; }
 .hud--br { bottom: var(--edge); right: var(--edge); text-align: right; }
 
-.link-arrow span { display: inline-block; transition: transform 0.3s var(--ease); }
-.link-arrow:hover span { transform: translateX(4px); }
+.link-arrow__icon { display: inline-block; transition: transform 0.3s var(--ease); }
+.link-arrow:hover .link-arrow__icon { transform: translateX(4px); }
 
 /* ============ SCROLL CUE ============ */
 .scroll-cue {
@@ -417,4 +417,134 @@ main {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+}
+
+/* =====================================================================
+   ABOUT (#about) — route view, spine timeline, particle transitions
+   ===================================================================== */
+:root { --tertiary: rgba(255, 255, 255, 0.45); }
+[data-theme="light"] { --tertiary: rgba(0, 0, 0, 0.45); }
+
+/* Shared effects canvas (transitions + spine). Sits under About text. */
+.fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* View switching */
+body[data-view="about"] .hero,
+body[data-view="about"] main,
+body[data-view="about"] .chrome { display: none; }
+.about[hidden] { display: none; }
+
+/* Home text vanishes instantly while it turns to dust */
+body.is-dissolving .stage,
+body.is-dissolving .chrome { opacity: 0; transition: none; }
+
+.about {
+  position: relative;
+  z-index: 6;
+}
+.about.is-dissolving { opacity: 0; }
+.about.is-forming .about__title,
+.about.is-forming .about__back { opacity: 0; transition: none; }
+
+.about__intro {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+.about__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: opacity 0.2s var(--ease);
+}
+.about__title.is-gone { opacity: 0; transition: none; }
+
+.about__back {
+  position: fixed;
+  z-index: 7;
+  left: 15px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  transition: color 0.25s, opacity 0.2s var(--ease);
+}
+.about__back:hover { color: var(--text); }
+
+/* Timeline */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 45vh;
+}
+.milestone {
+  min-height: 52vh;
+}
+.milestone__body {
+  width: 210px;
+  max-width: calc(50% - 90px);
+  opacity: 0;
+  transition: opacity 0.22s var(--ease);
+}
+.milestone.is-revealed .milestone__body { opacity: 1; }
+.milestone--right .milestone__body { margin-left: calc(50% + 64px); }
+.milestone--left .milestone__body {
+  margin-left: auto;
+  margin-right: calc(50% + 64px);
+  text-align: right;
+}
+.milestone__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.milestone--left .milestone__head { justify-content: flex-end; }
+.milestone__year { font-size: 23px; font-weight: 600; color: var(--text); }
+.milestone__city { color: var(--tertiary); }
+.milestone__thumbs { display: inline-flex; padding-left: 14px; }
+.milestone__thumbs img {
+  width: 40px;
+  height: 40px;
+  margin-left: -14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  object-fit: cover;
+  rotate: -6deg;
+}
+.milestone__thumbs img:nth-child(2n) { rotate: 5deg; }
+.milestone__text { margin: 6px 0 0; color: var(--text); line-height: 22px; }
+.milestone__tags { margin: 6px 0 0; color: var(--tertiary); line-height: 22px; }
+
+.about__footer {
+  display: flex;
+  justify-content: center;
+  gap: clamp(40px, 22vw, 360px);
+  padding: 0 24px 40px;
+  color: var(--tertiary);
+  font-size: 14px;
+}
+.about__footer p { margin: 0; }
+.about__links a:hover { color: var(--text); }
+
+@media (max-width: 760px) {
+  .about__back { top: 18px; translate: none; left: 16px; }
+  .milestone__body,
+  .milestone--left .milestone__body,
+  .milestone--right .milestone__body {
+    width: auto;
+    max-width: none;
+    margin: 0 20px 0 60px;
+    text-align: left;
+  }
+  .milestone--left .milestone__head { justify-content: flex-start; }
+  .about__footer { flex-direction: column; align-items: flex-start; gap: 6px; padding-left: 60px; }
 }

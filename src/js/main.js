@@ -402,6 +402,36 @@
   }
   boot();
 
+  /* ---------- Small API for the route transition (about.js) ---------- */
+  window.Portfolio = {
+    // Current glyph particle positions in viewport coords, at most `max` of them
+    glyphPoints(max) {
+      if (!N) return [];
+      const r = glyphCanvas.getBoundingClientRect();
+      const step = Math.max(1, Math.ceil(N / max));
+      const out = [];
+      for (let i = 0; i < N; i += step) out.push(r.left + x[i], r.top + y[i]);
+      return out;
+    },
+    // Re-run the entrance: particles collapse to the centre and re-form, HUD re-reveals
+    replayIntro() {
+      sizeCanvases();
+      makeStars();
+      drawStars();
+      if (!N) return;
+      buildTargets(N);
+      const cx = W / 2, cy = H / 2;
+      for (let i = 0; i < N; i++) {
+        x[i] = reduceMotion ? cx + hx[i] : cx + gauss() * 4;
+        y[i] = reduceMotion ? cy + hy[i] : cy + gauss() * 4;
+        ex[i] = 0;
+      }
+      revealed = false;
+      document.body.classList.remove('is-ready');
+      start = performance.now();
+    },
+  };
+
   /* ==========================================================
      Nav: glossy pill that glides + resizes to the hovered item
      ========================================================== */

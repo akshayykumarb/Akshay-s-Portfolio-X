@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/theme-init.js"></script>
 </head>
@@ -26,20 +27,20 @@
 
       <!-- Top-left: identity -->
       <div class="hud hud--tl" style="--d:0">
-        <a class="hud__title link-arrow" href="#work">Akshay <span aria-hidden="true">→</span></a>
-        <p>Software engineer</p>
+        <a class="hud__title link-arrow" href="#about" aria-label="About me"><span data-bind="profile.name">Akshay</span> <span class="link-arrow__icon" aria-hidden="true">→</span></a>
+        <p data-bind="profile.role">Software engineer</p>
         <p class="hud__links">
-          <a href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+          <a data-href="profile.links.linkedin" href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
           <span aria-hidden="true">·</span>
-          <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+          <a data-href="profile.links.github" href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
         </p>
       </div>
 
       <!-- Top-right: status -->
       <div class="hud hud--tr" style="--d:1">
-        <p class="hud__title">Your City, Country</p>
-        <p>Currently building things at Company</p>
-        <p>ex-Company, Company</p>
+        <p class="hud__title" data-bind="profile.location">Your City, Country</p>
+        <p data-bind="profile.current">Currently building things at Company</p>
+        <p data-bind="profile.previous">ex-Company, Company</p>
       </div>
 
       <!-- Bottom-center: scroll cue -->
@@ -51,7 +52,7 @@
       </a>
 
       <!-- Bottom-right: positioning -->
-      <p class="hud hud--br" style="--d:3">
+      <p class="hud hud--br" style="--d:3" data-bind-lines="profile.pitch">
         Interfaces built with intent, shaped<br />to the pixel, engineered to last.
       </p>
       </div>
@@ -118,11 +119,33 @@
     </section>
 
     <footer class="footer">
-      <span>© <span id="year"></span> Akshay</span>
-      <a href="mailto:hello@example.com">hello@example.com</a>
+      <span>© <span id="year"></span> <span data-bind="profile.name">Akshay</span></span>
+      <a data-bind="profile.email" data-mailto="profile.email" href="mailto:hello@example.com">hello@example.com</a>
     </footer>
   </main>
 
+  <!-- ============ ABOUT (#about) ============ -->
+  <section class="about" id="about" aria-label="About" hidden>
+    <a class="about__back" href="#home"><span aria-hidden="true">←</span> Back</a>
+    <header class="about__intro">
+      <h1 class="about__title" data-bind="about.heading">Who am I?</h1>
+    </header>
+    <ol class="timeline" aria-label="Timeline"></ol>
+    <footer class="about__footer">
+      <p data-bind="about.tagline"></p>
+      <p class="about__links">
+        <a data-href="profile.links.linkedin" href="#" target="_blank" rel="noopener">LinkedIn</a>
+        <span aria-hidden="true">·</span>
+        <a data-href="profile.links.github" href="#" target="_blank" rel="noopener">GitHub</a>
+      </p>
+    </footer>
+  </section>
+
+  <!-- Shared effects canvas: route transitions + About spine/particles -->
+  <canvas class="fx" aria-hidden="true"></canvas>
+
+  <script src="js/data.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/about.js" defer></script>
 </body>
 </html>
