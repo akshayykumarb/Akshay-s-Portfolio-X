@@ -455,13 +455,14 @@ body.is-dissolving .chrome { opacity: 0; transition: none; }
 
 .about__intro {
   height: 100vh;
-  height: 100dvh;
   display: grid;
   place-items: center;
+  text-align: center;
 }
 .about__title {
+  display: inline-block;
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.01em;
   transition: opacity 0.2s var(--ease);
@@ -489,27 +490,30 @@ body.is-dissolving .chrome { opacity: 0; transition: none; }
   min-height: 52vh;
 }
 .milestone__body {
-  width: 210px;
-  max-width: calc(50% - 90px);
-  opacity: 0;
-  transition: opacity 0.22s var(--ease);
+  width: 250px;
+  max-width: calc(50% - 55px);
 }
-.milestone.is-revealed .milestone__body { opacity: 1; }
-.milestone--right .milestone__body { margin-left: calc(50% + 64px); }
+/* each line fades in on its own (driven from about.js) */
+.milestone__year,
+.milestone__city,
+.milestone__thumbs,
+.milestone__text,
+.milestone__tags { opacity: 0; }
+.milestone--right .milestone__body { margin-left: calc(50% + 35px); }
 .milestone--left .milestone__body {
   margin-left: auto;
-  margin-right: calc(50% + 64px);
+  margin-right: calc(50% + 35px);
   text-align: right;
 }
 .milestone__head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
   margin: 0;
 }
 .milestone--left .milestone__head { justify-content: flex-end; }
-.milestone__year { font-size: 23px; font-weight: 600; color: var(--text); }
-.milestone__city { color: var(--tertiary); }
+.milestone__year { font-size: 24px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; white-space: nowrap; }
+.milestone__city { font-size: 14px; color: var(--tertiary); white-space: nowrap; }
 .milestone__thumbs { display: inline-flex; padding-left: 14px; }
 .milestone__thumbs img {
   width: 40px;
@@ -521,8 +525,12 @@ body.is-dissolving .chrome { opacity: 0; transition: none; }
   rotate: -6deg;
 }
 .milestone__thumbs img:nth-child(2n) { rotate: 5deg; }
-.milestone__text { margin: 6px 0 0; color: var(--text); line-height: 22px; }
-.milestone__tags { margin: 6px 0 0; color: var(--tertiary); line-height: 22px; }
+.milestone__text { margin: 6px 0 0; font-size: 16px; color: var(--text); line-height: 22.5px; }
+.milestone__tags { margin: 6px 0 0; font-size: 15.5px; color: var(--muted); line-height: 21px; }
+
+/* No visible scrollbar on the About story */
+html.no-scrollbar { scrollbar-width: none; }
+html.no-scrollbar::-webkit-scrollbar { display: none; }
 
 .about__footer {
   display: flex;
@@ -542,7 +550,7 @@ body.is-dissolving .chrome { opacity: 0; transition: none; }
   .milestone--right .milestone__body {
     width: auto;
     max-width: none;
-    margin: 0 20px 0 60px;
+    margin: 0 20px 0 61px;
     text-align: left;
   }
   .milestone--left .milestone__head { justify-content: flex-start; }

@@ -234,6 +234,7 @@
     view = v;
     body.dataset.view = v;
     about.hidden = v !== 'about';
+    root.classList.toggle('no-scrollbar', v === 'about');
     window.scrollTo(0, 0);
   }
 
@@ -266,7 +267,8 @@
     }
     busy = true;
     readColor();
-    const visible = [titleEl, backEl, ...about.querySelectorAll('.milestone.is-revealed .milestone__body'), about.querySelector('.about__footer')];
+    const shown = scene.milestones.flatMap((m) => m.els.filter((e, k) => e && m.ops[k] > 0.5));
+    const visible = [titleEl, backEl, ...shown, about.querySelector('.about__footer')];
     const pts = sampleText(visible.filter((e) => !e.classList.contains('is-gone')), 0.5, 6000);
     // the travelling dot dissolves too
     if (scene.dotOn) {
@@ -294,7 +296,7 @@
   }
 
   // Timings (ms)
-  const OUT = 600, QUIET = 400, FORM = 650, FADE = 220;
+  const OUT = 800, QUIET = 600, FORM = 1300, FADE = 450;
 
   function stepTransition(now) {
     const tr = transition;
@@ -315,6 +317,7 @@
       if (!tr.swapped && t >= OUT) {
         tr.swapped = true;
         body.classList.remove('is-dissolving');
+        resetScene();                     // never show cards from the last visit
         setView('about');
         about.classList.add('is-forming');
         measure();
@@ -377,60 +380,142 @@
   }
 
   /* ==========================================================
-     6. About scene: heading collapse, spine, travelling dot,
-        branches, particle→text reveals, end pile
+     6. About scene
+     ----------------------------------------------------------
+     Every animation here is a progress value that moves toward a
+     goal (0 or 1). Scrolling forward sets the goal to 1, scrolling
+     back sets it to 0, so everything plays in reverse cleanly.
+
+       • Intro: "Who am I?" centred on screen, with a star field.
+         The dotted trunk starts right under it, in the centre.
+       • h (title → orb, ~1 s): letters break into particles and
+         collapse into a glowing orb on the trunk.
+       • The orb rides the trunk ~20% from the top (exp. easing).
+       • Each milestone "throws" its card in 0.8 s (reverse 0.5 s):
+           0.00–0.10  branch grows out of the orb (down, then out)
+           0.10–0.27  particles leave the tip in a cone
+           0.27–0.40  they stretch sideways…
+           0.40–0.60  …into one bar per line of text
+           0.60–0.80  bars settle into letters; real text fades in
+                      (year → city → sentence → keywords)
      ========================================================== */
   const scene = {
     active: false,
     spineTop: 0, spineEnd: 0, baseX: 0, mobile: false,
-    head: null,            // heading particles (doc coords)
+    titleCX: 0, titleCY: 0,
+    head: null, stars: null,
+    h: 0,
     milestones: [],
     dotX: 0, dotY: 0, dotOn: false,
     pile: null,
+    last: 0,
   };
 
-  function spineX(y) {
-    if (scene.mobile) return scene.baseX;
-    return scene.baseX + Math.sin(y * 0.0045) * 5 + Math.sin(y * 0.011 + 1.3) * 2;
-  }
+  const T_THROW = 0.8, T_BACK = 0.5;      // seconds
+  const T_ORB = 1.0;                      // title → orb
+  const BRANCH_DOWN = 24, BRANCH_OUT = 20, CARD_GAP = 35;
+  // When each text element fades in (seconds into the throw)
+  const WIN = [[0.60, 0.67], [0.67, 0.73], [0.73, 0.77], [0.77, 0.80]];
+  const PARTICLES = 5000;
+  const smoothstep = (a, b, x) => smooth(clamp01((x - a) / (b - a)));
+
+  const wave = (y) => scene.mobile
+    ? Math.sin(y * 0.006) * 1.5
+    : Math.sin(y * 0.0045) * 2 + Math.sin(y * 0.011 + 1.3) * 1;
+  // Anchored so the trunk starts exactly under the title's centre
+  const spineX = (y) => scene.baseX + wave(y) - wave(scene.spineTop);
+
+  // Cheap deterministic noise for the trunk's irregular dots
+  const hash = (i) => {
+    const s = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
 
   function measure() {
     const sy = scrollY;
     scene.mobile = innerWidth < 760;
-    scene.baseX = scene.mobile ? 26 : innerWidth / 2;
     const tr = titleEl.getBoundingClientRect();
-    scene.spineTop = tr.top + sy + tr.height / 2;
+    scene.titleCX = tr.left + tr.width / 2;
+    scene.titleCY = tr.top + sy + tr.height / 2;
+    scene.baseX = scene.mobile ? 26 : scene.titleCX;
+    scene.spineTop = tr.bottom + sy + 14;
 
-    const items = [...about.querySelectorAll('.milestone')];
     const prev = scene.milestones;
-    scene.milestones = items.map((li, i) => {
-      const card = li.querySelector('.milestone__body').getBoundingClientRect();
-      const yr = li.querySelector('.milestone__year').getBoundingClientRect();
+    scene.milestones = [...about.querySelectorAll('.milestone')].map((li, i) => {
+      const card = li.querySelector('.milestone__body');
+      const cr = card.getBoundingClientRect();
       const right = scene.mobile || li.classList.contains('milestone--right');
-      const tipY = yr.top + sy + yr.height / 2;
+      const y0 = cr.top + sy - 7;                      // orb height that triggers it
+      const els = [
+        li.querySelector('.milestone__year'),
+        li.querySelector('.milestone__city'),
+        li.querySelector('.milestone__text'),
+        li.querySelector('.milestone__tags'),
+      ];
       const old = prev[i] || {};
       return {
-        li, right, tipY,
-        tipX: right ? card.left - 12 : card.right + 12,
-        y0: tipY - Math.min(70, innerHeight * 0.08),
-        t0: old.t0 || 0, burst: old.burst || null, revealed: old.revealed || false,
+        li, card, right, els, y0,
+        thumbs: li.querySelector('.milestone__thumbs'),
+        p: old.p || 0,
+        parts: null,                                   // rebuilt lazily after layout changes
+        ops: old.ops || [0, 0, 0, 0],
       };
     });
     const last = scene.milestones[scene.milestones.length - 1];
-    scene.spineEnd = last ? last.tipY + innerHeight * 0.3 : scene.spineTop + innerHeight;
+    scene.spineEnd = last ? last.y0 + BRANCH_DOWN + innerHeight * 0.3 : scene.spineTop + innerHeight;
+  }
+
+  /* --- Intro star field: ~200 dots, elliptical, dense near the title --- */
+  function makeStars() {
+    const n = 200;
+    const rx = Math.min(innerWidth * 0.46, 480), ry = rx * 0.62;
+    const S = { n, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), ph: new Float32Array(n), edge: new Float32Array(n) };
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.pow(Math.random(), 1.7);
+      S.x[i] = Math.cos(a) * r * rx;
+      S.y[i] = Math.sin(a) * r * ry;
+      S.z[i] = 0.25 + Math.random() * 0.75;
+      S.ph[i] = Math.random() * Math.PI * 2;
+      S.edge[i] = 1 - Math.pow(r, 1.6);
+    }
+    scene.stars = S;
+  }
+
+  function setOp(m, k, v) {
+    const r = Math.round(v * 100) / 100;
+    if (m.ops[k] === r) return;
+    m.ops[k] = r;
+    if (m.els[k]) m.els[k].style.opacity = String(r);
+    if (k === 0 && m.thumbs) m.thumbs.style.opacity = String(r);
+  }
+
+  /* Put every milestone back to "not revealed" — used whenever the
+     About view is left or re-entered, so nothing stale flashes in. */
+  function resetScene() {
+    scene.h = 0;
+    scene.pile = null;
+    scene.dotOn = false;
+    titleEl.classList.remove('is-gone');
+    for (const li of about.querySelectorAll('.milestone')) {
+      li.classList.remove('is-revealed');
+      li.querySelectorAll('.milestone__year, .milestone__city, .milestone__thumbs, .milestone__text, .milestone__tags')
+        .forEach((e) => { e.style.opacity = '0'; });
+    }
+    scene.milestones.forEach((m) => { m.p = 0; m.parts = null; m.ops = [0, 0, 0, 0]; });
   }
 
   function enterAbout() {
+    resetScene();
     scene.active = true;
     readColor();
     measure();
-    scene.dotX = spineX(scene.spineTop);
+    makeStars();
     scene.dotY = scene.spineTop;
-    scene.pile = null;
-    scene.milestones.forEach((m) => { m.t0 = 0; m.burst = null; m.revealed = false; m.li.classList.remove('is-revealed'); });
-    titleEl.classList.remove('is-gone');
-    // heading particles, captured at scroll 0, stored in doc coords
-    const hp = sampleText([titleEl], 0.6, 2000);
+    scene.dotX = spineX(scene.spineTop);
+    scene.last = performance.now();
+    // Title particles (stored in doc coords)
+    const hp = sampleText([titleEl], 0.7, 1100);
     const n = hp.length / 2;
     scene.head = { n, x: new Float32Array(n), y: new Float32Array(n), jx: new Float32Array(n), jy: new Float32Array(n), s: new Float32Array(n) };
     for (let i = 0; i < n; i++) {
@@ -440,137 +525,242 @@
       scene.head.jy[i] = (Math.random() - 0.5) * 2;
       scene.head.s[i] = Math.random();
     }
-    if (reduce) {
-      scene.milestones.forEach((m) => { m.revealed = true; m.t0 = 1; m.li.classList.add('is-revealed'); });
-    }
     kick();
   }
 
   function leaveAbout() {
     scene.active = false;
+    resetScene();
   }
 
-  /* --- Milestone burst: spray from the branch tip, condense into text --- */
-  const BRANCH = 350, BURST = 560, REVEAL_AT = BRANCH + 600;
-
-  function trigger(m, now) {
-    m.t0 = now;
-    const card = m.li.querySelector('.milestone__body');
-    const year = m.li.querySelector('.milestone__year');
+  /* --- A milestone's particles, shaped by the card's own text ---
+     Segments: year, city, each line of the sentence, keywords.
+     ~5,000 particles are shared out by ink area. */
+  function buildParts(m) {
     const sy = scrollY;
-    const yp = sampleText([year], 0.6, 900);
-    const bp = sampleText([...card.querySelectorAll('.milestone__city, .milestone__text, .milestone__tags')], 0.45, 2600);
-    const ny = yp.length / 2, nb = bp.length / 2, n = ny + nb;
-    const b = {
-      n, sx: new Float32Array(n), sy: new Float32Array(n),
-      tx: new Float32Array(n), ty: new Float32Array(n), delay: new Float32Array(n),
+    const segs = [];                                    // { k (element), pts, order }
+    let ink = 0;
+    m.els.forEach((el, k) => {
+      if (!el) return;
+      const pts = sampleText([el], 1, 40000);
+      if (!pts.length) return;
+      if (k === 2) {
+        // split the sentence into its rendered lines
+        const rng = document.createRange();
+        rng.selectNodeContents(el);
+        const tops = [];
+        for (const r of rng.getClientRects()) {
+          if (r.width < 1) continue;
+          if (!tops.some((t) => Math.abs(t.top - r.top) < 4)) tops.push({ top: r.top, bottom: r.bottom });
+        }
+        tops.sort((a, b) => a.top - b.top);
+        const lines = tops.map(() => []);
+        for (let i = 0; i < pts.length; i += 2) {
+          let li = tops.findIndex((t) => pts[i + 1] <= t.bottom + 1);
+          if (li < 0) li = tops.length - 1;
+          lines[Math.max(0, li)].push(pts[i], pts[i + 1]);
+        }
+        lines.forEach((l) => { if (l.length) { segs.push({ k, pts: l }); ink += l.length / 2; } });
+      } else {
+        segs.push({ k, pts });
+        ink += pts.length / 2;
+      }
+    });
+    // up to 5,000, but never denser than ~1 particle per 2 ink pixels
+    const budget = Math.min(PARTICLES, ink * 0.5);
+    const share = (sg) => Math.max(12, Math.round(budget * (sg.pts.length / 2) / ink));
+    const n = segs.reduce((a, sg) => a + share(sg), 0);
+    const P = {
+      n,
+      k: new Uint8Array(n), tx: new Float32Array(n), ty: new Float32Array(n),
+      a: new Float32Array(n), sz: new Uint8Array(n), d: new Float32Array(n),
+      rx: new Float32Array(n), ry: new Float32Array(n),
     };
-    const dir = m.right ? 0 : Math.PI;
-    for (let i = 0; i < n; i++) {
-      const src = i < ny ? yp : bp;
-      const k = (i < ny ? i : i - ny) * 2;
-      b.tx[i] = src[k]; b.ty[i] = src[k + 1] + sy;
-      const ang = dir + (Math.random() - 0.5) * 1.9;
-      const r = 20 + Math.random() * 90;
-      b.sx[i] = m.tipX + Math.cos(ang) * r;
-      b.sy[i] = m.tipY + Math.sin(ang) * r * 0.8;
-      b.delay[i] = i < ny ? Math.random() * 60 : 110 + Math.random() * 200;   // year first
+    let i = 0;
+    segs.forEach((s, order) => {
+      const count = share(s);
+      const avail = s.pts.length / 2;
+      for (let c = 0; c < count && i < n; c++, i++) {
+        const j = Math.floor(Math.random() * avail) * 2;
+        P.k[i] = s.k;
+        P.tx[i] = s.pts[j];
+        P.ty[i] = s.pts[j + 1] + sy;
+        P.a[i] = 0.35 + Math.random() * 0.65;
+        P.sz[i] = 1 + Math.floor(Math.random() * 3);   // 1–3 device px
+        P.d[i] = Math.min(0.12, order * 0.012 + Math.random() * 0.05);
+        P.rx[i] = Math.random() * 2 - 1;
+        P.ry[i] = Math.random() * 2 - 1;
+      }
+    });
+    P.n = i;
+    m.parts = P;
+  }
+
+  function drawMilestone(m, sy, vh, s, lighter) {
+    const t = m.p * T_THROW;                            // seconds into the throw
+    const sx0 = spineX(m.y0);
+    const dir = m.right ? 1 : -1;
+    const tipX = sx0 + dir * BRANCH_OUT, tipY = m.y0 + BRANCH_DOWN;
+
+    if (reduce) {
+      for (let k = 0; k < 4; k++) setOp(m, k, m.p);
+      return;
     }
-    m.burst = b;
+
+    /* Branch: quarter curve out of the orb — down, then out.
+       Bright and thick while throwing, then a dim dotted twig. */
+    const bp = clamp01(t / 0.10);
+    const dim = smoothstep(0.27, 0.45, t);
+    const steps = 40;
+    const stride = dim > 0.5 ? 3 : 1;
+    const bs = dim > 0.5 ? s : s + 1;
+    ctx.globalAlpha = lerp(0.95, 0.3, dim);
+    for (let k = 0; k <= steps * bp; k += stride) {
+      const u = k / steps;
+      const ix = (1 - u) * (1 - u) * sx0 + 2 * (1 - u) * u * sx0 + u * u * tipX;
+      const iy = (1 - u) * (1 - u) * m.y0 + 2 * (1 - u) * u * tipY + u * u * tipY;
+      const yy = iy - sy;
+      if (yy > -10 && yy < vh + 10) dot(ix, yy, bs);
+    }
+
+    /* Real text fades in per element, in order */
+    for (let k = 0; k < 4; k++) setOp(m, k, smoothstep(WIN[k][0], WIN[k][1], t));
+
+    if (t <= 0.10) return;
+    if (!m.parts) buildParts(m);
+    const P = m.parts;
+    if (m.ops.every((o, k) => o >= 1 || !m.els[k])) return;
+
+    const settle = smoothstep(0.35, 0.75, t);
+    const spreadX = lerp(20, 1, settle), spreadY = lerp(7, 0.25, settle);
+    const glow = lighter ? 0.5 : 0.8;                  // additive light stacks up fast
+    if (lighter) ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < P.n; i++) {
+      const op = m.ops[P.k[i]];
+      if (op >= 1) continue;
+      const u = clamp01((t - 0.10 - P.d[i]) / 0.38);
+      if (u <= 0) continue;
+      const e = easeOut(u);
+      const Tx = P.tx[i], Ty = P.ty[i];
+      // quadratic Bézier: tip → target, control biased toward the tip's height
+      const cx = lerp(tipX, Tx, 0.5), cy = lerp(tipY, Ty, 0.15);
+      const a1 = 1 - e;
+      const x = a1 * a1 * tipX + 2 * a1 * e * cx + e * e * Tx + P.rx[i] * spreadX * e;
+      const y = a1 * a1 * tipY + 2 * a1 * e * cy + e * e * Ty + P.ry[i] * spreadY * e;
+      const yy = y - sy;
+      if (yy < -20 || yy > vh + 20) continue;
+      ctx.globalAlpha = P.a[i] * glow * (1 - op) * Math.min(1, u * 6);
+      ctx.fillRect((x * DPR) | 0, (yy * DPR) | 0, P.sz[i], P.sz[i]);
+    }
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   function drawScene(now) {
+    const dt = Math.min(0.05, (now - scene.last) / 1000);
+    scene.last = now;
     const sy = scrollY, vh = innerHeight;
     const s = DS();
+    const lighter = root.dataset.theme !== 'light';
     ctx.fillStyle = color;
 
-    /* Heading collapse — scroll 0 → 22% of the viewport */
-    const h = reduce ? 0 : clamp01(sy / (vh * 0.22));
+    /* ---- Title → orb progress (time-driven, reversible) ---- */
+    const wantOrb = !reduce && (sy > 4 || scene.dotY > scene.spineTop + 20);
+    scene.h = clamp01(scene.h + (wantOrb ? dt : -dt * 1.3) / T_ORB);
+    const h = scene.h;
     titleEl.classList.toggle('is-gone', h > 0.001);
-    const startX = spineX(scene.spineTop);
+
+    /* ---- Intro star field (fades out as the title dissolves) ---- */
+    const starFade = 1 - smooth(clamp01(h / 0.4));
+    if (scene.stars && starFade > 0.01) {
+      const S = scene.stars, tt = now / 1000;
+      const breathe = 1 + Math.sin(tt * 0.12) * 0.025;
+      for (let i = 0; i < S.n; i++) {
+        const z = S.z[i];
+        const x = scene.titleCX + S.x[i] * breathe * (0.9 + z * 0.1) + Math.sin(tt * 0.07 + S.ph[i]) * 6 * z;
+        const y = scene.titleCY + S.y[i] * breathe * (0.9 + z * 0.1) + Math.cos(tt * 0.05 + S.ph[i] * 1.7) * 4 * z - sy * (0.08 * (1 - z));
+        const tw = 0.55 + 0.45 * Math.sin(tt * (0.5 + z * 0.6) + S.ph[i]);
+        ctx.globalAlpha = Math.min(1, (0.25 + 0.85 * z) * tw * (0.35 + 0.65 * S.edge[i]) * starFade);
+        dot(x, y - sy, z > 0.8 ? s + 1 : s);
+      }
+    }
+
+    /* ---- Title particles: break → squeeze → collapse into the orb ---- */
+    const orbX0 = spineX(scene.spineTop);
     if (scene.head && h > 0.001 && h < 0.999) {
       const H = scene.head;
-      const c = smooth(clamp01((h - 0.3) / 0.7));
+      const a = smooth(clamp01(h / 0.2));
+      const b = smooth(clamp01((h - 0.2) / 0.4));
+      const c = smooth(clamp01((h - 0.6) / 0.4));
+      const cy = lerp(scene.titleCY, scene.spineTop, b * 0.5);
       for (let i = 0; i < H.n; i++) {
-        const lift = -50 * h;
-        const sx = H.x[i] + H.jx[i] * 26 * h;
-        const syy = H.y[i] + lift + H.jy[i] * 18 * h;
-        const px = lerp(sx, startX, c);
-        const py = lerp(syy, scene.spineTop, c);
-        ctx.globalAlpha = 0.4 + 0.6 * H.s[i];
-        dot(px, py - sy, s);
+        let x = H.x[i] + H.jx[i] * 2.5 * a;
+        let y = H.y[i] + H.jy[i] * 2.5 * a;
+        x = scene.titleCX + (x - scene.titleCX) * lerp(1, 0.22, b);
+        y = cy + (y - scene.titleCY) * lerp(1, 0.22, b);
+        x = lerp(x, orbX0, c);
+        y = lerp(y, scene.spineTop, c);
+        ctx.globalAlpha = (0.45 + 0.55 * H.s[i]) * (1 - c * 0.6);
+        dot(x, y - sy, s);
       }
-      ctx.globalAlpha = 1;
     }
 
-    /* Travelling dot — follows scroll with smoothing lag, sits ~45% down */
-    scene.dotOn = !reduce && h >= 0.999 && !scene.pile;
-    const target = Math.min(Math.max(sy + vh * 0.45, scene.spineTop), scene.spineEnd);
-    if (h < 0.999 || reduce) scene.dotY = scene.spineTop;
-    else scene.dotY += (target - scene.dotY) * 0.1;
+    /* ---- Orb motion: rides the trunk ~20% from the top ---- */
+    const target = Math.min(Math.max(sy + vh * 0.2, scene.spineTop), scene.spineEnd);
+    if (h < 0.999 || reduce) scene.dotY = lerp(scene.dotY, scene.spineTop, 0.2);
+    else scene.dotY += (target - scene.dotY) * (1 - Math.exp(-dt * 10));
     scene.dotX = spineX(scene.dotY);
-    const dotY = reduce ? scene.spineEnd : scene.dotY;   // reduced motion: whole spine lit
+    const orbAlpha = reduce ? 0 : smooth(clamp01((h - 0.75) / 0.25));
+    scene.dotOn = orbAlpha > 0.5 && !scene.pile;
+    const litTo = orbAlpha > 0 ? scene.dotY : -Infinity;
 
-    /* Spine — dotted, bright behind the dot, faint ahead */
+    /* ---- Trunk: irregular dots, fixed in page space.
+       Behind the orb: bright, dense, with glow spots. Ahead: faint, sparse. ---- */
     const y0 = Math.max(scene.spineTop, sy - 10);
     const y1 = Math.min(scene.spineEnd, sy + vh + 10);
-    const startI = Math.ceil(y0 / 4), endI = Math.floor(y1 / 4);
-    for (let i = startI; i <= endI; i++) {
-      const y = i * 4;
-      const jit = (((i * 9301 + 49297) % 233280) / 233280 - 0.5) * 1.4;
-      ctx.globalAlpha = y < dotY ? 0.5 : 0.1;
-      dot(spineX(y) + jit, y - sy, s);
-    }
-
-    /* Milestones */
-    for (const m of scene.milestones) {
-      if (!m.t0 && h >= 0.999 && scene.dotY >= m.y0) trigger(m, now);
-      if (!m.t0) continue;
-      const age = reduce ? 1e9 : now - m.t0;
-      const sx0 = spineX(m.y0);
-
-      // Branch: quadratic curve from the spine out to the text
-      const bp = clamp01(age / BRANCH);
-      const steps = 28;
-      ctx.globalAlpha = bp < 1 ? 0.85 : 0.3;
-      for (let k = 0; k <= steps * bp; k++) {
-        const u = k / steps;
-        const ix = (1 - u) * (1 - u) * sx0 + 2 * (1 - u) * u * sx0 + u * u * m.tipX;
-        const iy = (1 - u) * (1 - u) * m.y0 + 2 * (1 - u) * u * m.tipY + u * u * m.tipY;
-        if (iy - sy > -10 && iy - sy < vh + 10) dot(ix, iy - sy, s);
-      }
-
-      // Burst particles
-      const b = m.burst;
-      if (b && !reduce) {
-        const fade = 1 - clamp01((age - REVEAL_AT) / 260);
-        if (fade <= 0) { m.burst = null; }
-        else {
-          for (let i = 0; i < b.n; i++) {
-            const q = clamp01((age - BRANCH + 40 - b.delay[i]) / BURST);
-            if (q <= 0) continue;
-            const e = easeOut(q);
-            // quadratic arc: tip → spray point → final text pixel
-            const px = (1 - e) * (1 - e) * m.tipX + 2 * (1 - e) * e * b.sx[i] + e * e * b.tx[i];
-            const py = (1 - e) * (1 - e) * m.tipY + 2 * (1 - e) * e * b.sy[i] + e * e * b.ty[i];
-            ctx.globalAlpha = (0.35 + 0.65 * q) * fade;
-            dot(px, py - sy, s);
-          }
+    for (let y = Math.ceil(y0 / 2.5) * 2.5; y <= y1; y += 2.5) {
+      const i = Math.round(y / 2.5);
+      const r = hash(i);
+      const lit = y < litTo;
+      if (!lit && r < 0.55) continue;                  // sparser ahead
+      const jx = (hash(i + 7.3) - 0.5) * 1.6;
+      const jy = (hash(i + 3.1) - 0.5) * 1.6;
+      const x = spineX(y) + jx, yy = y - sy + jy;
+      if (lit) {
+        ctx.globalAlpha = 0.6 + 0.3 * r;
+        dot(x, yy, s);
+        if (r > 0.93) {                                // glow spot
+          ctx.globalAlpha = 0.18;
+          dot(x - 1.5, yy - 1.5, s + Math.round(3 * DPR));
         }
-      }
-      if (!m.revealed && age >= REVEAL_AT) {
-        m.revealed = true;
-        m.li.classList.add('is-revealed');
+      } else {
+        ctx.globalAlpha = 0.15 + 0.12 * r;
+        dot(x, yy, s);
       }
     }
 
-    /* End of the spine: the dot bursts into a fan-shaped pile */
-    if (!reduce && h >= 0.999) {
+    /* ---- Milestones ---- */
+    for (const m of scene.milestones) {
+      // trigger from the scroll position too, not just the (lagging) orb
+      const lead = Math.max(scene.dotY, target);
+      const on = reduce ? sy + vh * 0.7 >= m.y0 : scene.dotOn && lead >= m.y0 - 1;
+      if (reduce) m.p = clamp01(m.p + (on ? dt : -dt) / 0.4);
+      else m.p = clamp01(m.p + (on ? dt / T_THROW : -dt / T_BACK));
+      if (m.p <= 0) {
+        if (m.ops.some((o) => o !== 0)) for (let k = 0; k < 4; k++) setOp(m, k, 0);
+        continue;
+      }
+      m.li.classList.toggle('is-revealed', m.p >= 1);
+      drawMilestone(m, sy, vh, s, lighter);
+    }
+    ctx.fillStyle = color;
+
+    /* ---- End of the trunk: the orb bursts into a fan-shaped pile ---- */
+    if (!reduce && orbAlpha > 0) {
       if (!scene.pile && scene.dotY >= scene.spineEnd - 1.5) {
         const n = 260, P = { n, t0: now, tx: new Float32Array(n), ty: new Float32Array(n), d: new Float32Array(n) };
         const ex = spineX(scene.spineEnd);
         for (let i = 0; i < n; i++) {
-          const ang = Math.PI / 2 + (Math.random() - 0.5) * 1.3;   // downward fan
+          const ang = Math.PI / 2 + (Math.random() - 0.5) * 1.3;
           const r = Math.sqrt(Math.random()) * 46;
           P.tx[i] = ex + Math.cos(ang) * r * 1.5;
           P.ty[i] = scene.spineEnd + 4 + Math.sin(ang) * r * 0.55;
@@ -585,28 +775,32 @@
         const ex = spineX(scene.spineEnd);
         for (let i = 0; i < P.n; i++) {
           const q = easeOut(clamp01((now - P.t0 - P.d[i]) / 520));
-          const jit = Math.sin(now * 0.002 + i) * 0.4;
           ctx.globalAlpha = 0.35 + 0.5 * q;
-          dot(lerp(ex, P.tx[i], q) + jit, lerp(scene.spineEnd, P.ty[i], q) - sy, s);
+          dot(lerp(ex, P.tx[i], q) + Math.sin(now * 0.002 + i) * 0.4, lerp(scene.spineEnd, P.ty[i], q) - sy, s);
         }
       }
     }
-    ctx.globalAlpha = 1;
 
-    /* The dot itself: soft halo + bright core */
-    if (scene.dotOn) {
+    /* ---- The orb: soft halo + ~60 jittering particles ---- */
+    if (orbAlpha > 0 && !scene.pile) {
       const x = scene.dotX * DPR, y = (scene.dotY - sy) * DPR;
-      const R = 16 * DPR;
+      const R = 17.5 * DPR;
       const g = ctx.createRadialGradient(x, y, 0, x, y, R);
       g.addColorStop(0, color);
       g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = 0.35 * orbAlpha;
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x, y, 3.5 * DPR, 0, Math.PI * 2); ctx.fill();
+      const ps = Math.max(1, Math.round(DPR));
+      for (let k = 0; k < 60; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 5 * Math.pow(Math.random(), 0.8);
+        ctx.globalAlpha = (0.45 + 0.55 * Math.random()) * orbAlpha;
+        ctx.fillRect(x + Math.cos(a) * r * DPR, y + Math.sin(a) * r * DPR, ps + (k % 4 === 0 ? 1 : 0), ps + (k % 4 === 0 ? 1 : 0));
+      }
     }
+    ctx.globalAlpha = 1;
   }
 
   /* ==========================================================

@@ -5,16 +5,16 @@
 window.SITE = {
   profile: {
     name: 'Akshay',
-    role: 'Software engineer',
-    location: 'Your City, Country',
+    role: 'Software Engineer',
+    location: 'Hosur, India',
     current: 'Currently building things at Company',
     previous: 'ex-Company, Company',
     // Each array item is one line
     pitch: ['Interfaces built with intent, shaped', 'to the pixel, engineered to last.'],
-    email: 'hello@example.com',
+    email: 'personalakshay17@gmail.com',
     links: {
-      linkedin: 'https://www.linkedin.com/',
-      github: 'https://github.com/',
+      linkedin: 'https://www.linkedin.com/in/akshaykumarb17',
+      github: 'https://github.com/Ak-shay-n',
     },
   },
 
@@ -26,6 +26,13 @@ window.SITE = {
   // Rendered top → bottom along the spine, alternating right / left.
   // images: optional list of image paths (e.g. 'img/2024-1.jpg'), shown as small stacked thumbnails.
   timeline: [
+    {
+      year: '20XX',          // TODO: birth year
+      city: 'TODO City',
+      text: 'Hello, world.',
+      tags: [],
+      images: [],
+    },
     {
       year: '2021',
       city: 'TODO City',
