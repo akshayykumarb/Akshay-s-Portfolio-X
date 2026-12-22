@@ -235,11 +235,11 @@
     body.dataset.view = v;
     about.hidden = v !== 'about';
     root.classList.toggle('no-scrollbar', v === 'about');
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });   // never scrub through the story
   }
 
   function homeTextElements() {
-    return [...document.querySelectorAll('.hero .hud, .nav, .mode > span:last-child')];
+    return [...document.querySelectorAll('.hero .hud, .hero .caption, .nav, .mode > span:last-child')];
   }
 
   function goAbout() {

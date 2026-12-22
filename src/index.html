@@ -15,46 +15,55 @@
   <script src="js/theme-init.js"></script>
 </head>
 <body>
-  <!-- ============ HERO ============ -->
+  <!-- ============ HERO (fixed; the story below scrolls it) ============ -->
   <section class="hero" id="home" aria-label="Intro">
     <div class="frame">
       <canvas class="stars" aria-hidden="true"></canvas>
 
       <!-- Stage: everything here moves with the camera (follows the cursor) -->
       <div class="stage">
-      <!-- Monogram: "a" uses the custom block shape; any other text falls back to the font -->
-      <canvas class="glyph" data-glyph="a" role="img" aria-label="Particle monogram"></canvas>
+      <!-- One particle field for every scene. Monogram: "a" uses the custom block shape -->
+      <canvas class="glyph" data-glyph="a" role="img" aria-label="Particle animation"></canvas>
 
-      <!-- Top-left: identity -->
+      <!-- Centre caption: real text; it turns to dust and re-forms on each change -->
+      <div class="caption" aria-live="polite"></div>
+
+      <!-- Top-left: identity / project group + role -->
       <div class="hud hud--tl" style="--d:0">
-        <a class="hud__title link-arrow" href="#about" aria-label="About me"><span data-bind="profile.name">Akshay</span> <span class="link-arrow__icon" aria-hidden="true">→</span></a>
-        <p data-bind="profile.role">Software engineer</p>
-        <p class="hud__links">
-          <a data-href="profile.links.linkedin" href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
-          <span aria-hidden="true">·</span>
-          <a data-href="profile.links.github" href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
-        </p>
+        <div class="hud__face hud__face--home">
+          <a class="hud__title link-arrow" href="#about" aria-label="About me"><span data-bind="profile.name">Akshay</span> <span class="link-arrow__icon" aria-hidden="true">→</span></a>
+          <p data-bind="profile.role">Software engineer</p>
+          <p class="hud__links">
+            <a data-href="profile.links.linkedin" href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+            <span aria-hidden="true">·</span>
+            <a data-href="profile.links.github" href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+          </p>
+        </div>
+        <div class="hud__face hud__face--proj is-out" aria-hidden="true"><p class="hud__title"></p><p></p></div>
       </div>
 
-      <!-- Top-right: status -->
+      <!-- Top-right: status / project year + status -->
       <div class="hud hud--tr" style="--d:1">
-        <p class="hud__title" data-bind="profile.location">Your City, Country</p>
-        <p data-bind="profile.current">Currently building things at Company</p>
-        <p data-bind="profile.previous">ex-Company, Company</p>
+        <div class="hud__face hud__face--home">
+          <p class="hud__title" data-bind="profile.location">Your City, Country</p>
+          <p data-bind="profile.current">Currently building things at Company</p>
+          <p data-bind="profile.previous">ex-Company, Company</p>
+        </div>
+        <div class="hud__face hud__face--proj is-out" aria-hidden="true"><p class="hud__title"></p><p></p></div>
       </div>
 
-      <!-- Bottom-center: scroll cue -->
-      <a class="scroll-cue" href="#work" aria-label="Scroll to work" style="--d:4">
+      <!-- Bottom-center: scroll cue (dotted shaft, dots travel down) -->
+      <a class="scroll-cue" href="#story" aria-label="Scroll" style="--d:4">
         <svg viewBox="0 0 24 64" aria-hidden="true">
-          <path d="M12 2 V58" />
-          <path d="M4 50 L12 60 L20 50" />
+          <path class="scroll-cue__shaft" d="M12 2 V58" />
+          <path d="M5 51 L12 59 L19 51" />
         </svg>
       </a>
 
-      <!-- Bottom-right: positioning -->
-      <p class="hud hud--br" style="--d:3" data-bind-lines="profile.pitch">
-        Interfaces built with intent, shaped<br />to the pixel, engineered to last.
-      </p>
+      <!-- Bottom-right: positioning (home only) -->
+      <div class="hud hud--br" style="--d:3">
+        <p class="hud__face" data-bind-lines="profile.pitch">Interfaces built with intent, shaped<br />to the pixel, engineered to last.</p>
+      </div>
       </div>
     </div>
   </section>
@@ -64,9 +73,8 @@
   <nav class="nav" aria-label="Primary" style="--d:2">
     <a href="#home" class="nav__item is-active" data-section="home">Home</a>
     <a href="#work" class="nav__item" data-section="work">Work</a>
-    <a href="#lab" class="nav__item nav__item--accent" data-section="lab">
-      <span class="spark" aria-hidden="true"></span>Lab
-    </a>
+    <div class="nav__work"><div class="nav__work-inner"></div></div>
+    <a href="#" class="nav__item nav__item--accent" data-href="profile.resume" target="_blank" rel="noopener">Resume</a>
   </nav>
 
   <button class="mode" type="button" aria-pressed="true" aria-label="Toggle dark mode" style="--d:3">
@@ -75,53 +83,15 @@
   </button>
   </div>
 
-  <!-- ============ WORK ============ -->
-  <main>
-    <section class="section" id="work" aria-labelledby="work-title">
-      <header class="section__head">
-        <h2 id="work-title">Selected work</h2>
-        <p>2022 — Now</p>
-      </header>
-      <ul class="projects">
-        <li><a href="#" class="project">
-          <span class="project__num">01</span>
-          <span class="project__name">Project One</span>
-          <span class="project__desc">Short one-line description of what you built and why it mattered.</span>
-          <span class="project__year">2026</span>
-        </a></li>
-        <li><a href="#" class="project">
-          <span class="project__num">02</span>
-          <span class="project__name">Project Two</span>
-          <span class="project__desc">A design system, tool, or product — focus on the outcome.</span>
-          <span class="project__year">2025</span>
-        </a></li>
-        <li><a href="#" class="project">
-          <span class="project__num">03</span>
-          <span class="project__name">Project Three</span>
-          <span class="project__desc">Automation, performance work, or an experiment worth showing.</span>
-          <span class="project__year">2024</span>
-        </a></li>
-        <li><a href="#" class="project">
-          <span class="project__num">04</span>
-          <span class="project__name">Project Four</span>
-          <span class="project__desc">Something shipped end to end, with a link to the case study.</span>
-          <span class="project__year">2023</span>
-        </a></li>
-      </ul>
+  <!-- ============ STORY: a tall empty scroller drives the scenes ============ -->
+  <main class="story" id="story">
+    <div class="story__track" aria-hidden="true"></div>
+    <!-- Same content as real text, for screen readers and search (filled from data.js) -->
+    <section class="sr-only" id="work" aria-labelledby="work-title">
+      <h2 id="work-title">Work</h2>
+      <ol class="sr-captions"></ol>
+      <ul class="sr-projects"></ul>
     </section>
-
-    <section class="section" id="lab" aria-labelledby="lab-title">
-      <header class="section__head">
-        <h2 id="lab-title">Lab</h2>
-        <p>Experiments &amp; side quests</p>
-      </header>
-      <p class="lab__copy">A place for prototypes, motion studies and small tools. Replace this with your playground items.</p>
-    </section>
-
-    <footer class="footer">
-      <span>© <span id="year"></span> <span data-bind="profile.name">Akshay</span></span>
-      <a data-bind="profile.email" data-mailto="profile.email" href="mailto:hello@example.com">hello@example.com</a>
-    </footer>
   </main>
 
   <!-- ============ ABOUT (#about) ============ -->
@@ -141,10 +111,17 @@
     </footer>
   </section>
 
+  <!-- Wobbly outline for "Coming soon" badges -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="2.2" /></filter>
+  </svg>
+
   <!-- Shared effects canvas: route transitions + About spine/particles -->
   <canvas class="fx" aria-hidden="true"></canvas>
 
   <script src="js/data.js" defer></script>
+  <script src="js/render.js" defer></script>
+  <script src="js/shapes.js" defer></script>
   <script src="js/main.js" defer></script>
   <script src="js/about.js" defer></script>
 </body>
