@@ -1,0 +1,16 @@
+{
+  "_readme": "Shape of content/private/projects.private.json (git-ignored, served only by /api/project after unlocking). Text containing [[...]] is hidden on the site. Delete this key in the real file.",
+  "android-espion": {
+    "meta": { "Role": "[[role]]", "Stack": "[[stack]]", "Period": "[[year]]", "Use": "[[who may use it]]" },
+    "hero": "<div class=\"steps\"><div><b>[[Main visual]]</b><span>[[caption]]</span></div></div>",
+    "sections": [
+      ["What it does", "[[key sentence]]", ["[[sub-heading]]", "[[paragraph, <b>key phrase</b> in white]]"]],
+      ["Outcome", "[[key sentence]]", null, "<div class=\"cmds\"><div><button type=\"button\" data-cmd=\"0\" aria-pressed=\"true\">[[label]]</button></div><pre id=\"cmd\"></pre></div>"]
+    ],
+    "cmds": [["[[what the command does]]", "[[command]]"]]
+  },
+  "gen-ai": {
+    "meta": { "Role": "[[your role]]", "Period": "[[year]]" },
+    "sections": [["What it does", "[[One sentence]]"]]
+  }
+}

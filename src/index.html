@@ -64,6 +64,16 @@
       <div class="hud hud--br" style="--d:3">
         <p class="hud__face" data-bind-lines="profile.pitch">Interfaces built with intent, shaped<br />to the pixel, engineered to last.</p>
       </div>
+
+      <!-- Project scenes: the whole screen opens the project -->
+      <a class="open-link" href="#" aria-label="Open project"></a>
+
+      <!-- Last scene: footer -->
+      <footer class="foot">
+        <a data-mailto="profile.email" data-bind="profile.email" href="mailto:personalakshay17@gmail.com">personalakshay17@gmail.com</a>
+        <a data-href="profile.links.github" href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+        <button type="button" data-top>Back to top ↑</button>
+      </footer>
       </div>
     </div>
   </section>
@@ -94,6 +104,9 @@
     </section>
   </main>
 
+  <!-- ============ PROJECT PAGE (#/work/<slug>): filled by story.js ============ -->
+  <section class="page gone hide" id="page" tabindex="-1" aria-label="Project" aria-hidden="true"></section>
+
   <!-- ============ ABOUT (#about) ============ -->
   <section class="about" id="about" aria-label="About" hidden>
     <a class="about__back" href="#home"><span aria-hidden="true">←</span> Back</a>
@@ -123,6 +136,8 @@
   <script src="js/render.js" defer></script>
   <script src="js/shapes.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/projects.js" defer></script>
+  <script src="js/story.js" defer></script>
   <script src="js/about.js" defer></script>
 </body>
 </html>

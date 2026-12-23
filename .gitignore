@@ -20,6 +20,9 @@ service-account*.json
 .npmrc
 .aws/
 
+# Locked project content: served only by /api/project after unlocking
+content/private/
+
 # Logs
 *.log
 npm-debug.log*

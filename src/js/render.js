@@ -83,6 +83,7 @@ void main(){
     let W = 1, H = 1, DPR = 1;
     return {
       webgl: true,
+      gl,                       // shared with story.js (same canvas, one loop)
       resize(w, h, dpr) {
         W = w; H = h; DPR = dpr;
         canvas.width = Math.round(w * dpr);

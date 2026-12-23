@@ -19,41 +19,36 @@ window.SITE = {
     resume: '',              // TODO: https:// link to your resume (PDF)
   },
 
-  // Home scroll story: one caption per scene (max 2 lines, '\n' breaks a line).
-  // Scene order: monogram, zoom, noise, sphere, cards, arrow, wave, code, tunnel.
+  // Scroll story after the "a": one caption per scene (index = scene).
+  // '\n' breaks a line. Scenes 16–20 are the projects: title, then one line.
   story: {
     captions: [
       '',
-      "I'm Akshay,\na software engineer.",
-      'Every dataset starts as noise.',
-      'My work is finding its shape.',
-      'I build models that scale.',
-      'I refine them to the last error.',
-      'I tune them step by step.',
-      'I ship them in code.',
-      'This way to the work\n20XX–2026',        // TODO: your start year
+      'I\u2019m Akshay Kumar B.\nI build, test and secure systems.',
+      'Every system starts as noise.',
+      'I look for the signal in it.',
+      'I train models to find the pattern.',
+      'I tune them until the loss settles.',
+      'I tune them until the loss settles.',
+      'I map how systems talk.',
+      'I find the gap before someone else does.',
+      'I find the gap before someone else does.',
+      'I find the gap before someone else does.',
+      'I test until nothing breaks.',
+      'I test until nothing breaks.',
+      'I test until nothing breaks.',
+      'I ship it in code.',
+      'This way to the work\n2025\u20132026',
+      'True Lens \u2192\nProves an image is original.',
+      'Sharding Plugin \u2192\nA code study of a MySQL storage engine.',
+      '\u{1F512}\uFE0E Android Espion 2.0 \u2192\nADB device monitoring, for devices you own.',
+      'Heart Function \u2192\nA heart, drawn by one equation.',
+      '\u{1F512}\uFE0E Gen AI Project \u2192\nUnder NDA.',
+      'Let\u2019s build something that holds.',
     ],
-    // Typed out by the particles in the code scene — swap in a real snippet of yours
-    code: [
-      'model = Pipeline([',
-      '  ("scale", StandardScaler()),',
-      '  ("clf", LogisticRegression())])',
-      '',
-      'model.fit(X_train, y_train)',
-      'proba = model.predict_proba(X_val)',
-      'score = roc_auc_score(',
-      '  y_val, proba[:, 1])',
-    ].join('\n'),
   },
 
-  // Work: one scroll step per project, grouped in the nav.
-  // status: 'View project' (whole screen links to url) or 'Coming soon'.
-  projects: [
-    { group: 'TODO Group A', title: 'Project One', line: 'TODO: one sentence, max 60 characters.', role: 'TODO Role', year: '2026', status: 'View project', url: '' },
-    { group: 'TODO Group A', title: 'Project Two', line: 'TODO: one sentence, max 60 characters.', role: 'TODO Role', year: '2025', status: 'View project', url: '' },
-    { group: 'TODO Group B', title: 'Project Three', line: 'TODO: one sentence, max 60 characters.', role: 'TODO Role', year: '2024', status: 'View project', url: '' },
-    { group: 'TODO Group B', title: 'Project Four', line: 'TODO: one sentence, max 60 characters.', role: 'TODO Role', year: '2026', status: 'Coming soon', url: '' },
-  ],
+  // Projects live in js/projects.js (public part only).
 
   about: {
     heading: 'Who am I?',
